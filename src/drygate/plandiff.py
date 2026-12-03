@@ -26,7 +26,6 @@ from __future__ import annotations
 
 import difflib
 import json
-import os
 import time
 import uuid
 from dataclasses import dataclass
@@ -87,18 +86,33 @@ _COVERAGE_NOTE_UNHOOKED = (
 )
 
 
+def _basename(value: str) -> str:
+    """跨平台的 basename：既认 ``/`` 也认 ``\\``。
+
+    plandiff 会进 git、可能被另一个平台的人 review —— 在 Linux 上读一份 Windows 产出的
+    plandiff 时，``Path("C:\\\\obs\\\\shim\\\\git.CMD").name`` 会原样返回整串，
+    去重和覆盖率就全错了。
+    """
+    return value.replace("\\", "/").rsplit("/", 1)[-1].lower()
+
+
+def _has_directory(value: str) -> bool:
+    """路径里带不带目录（两平台的分隔符都算）。"""
+    return "/" in value or "\\" in value
+
+
 def _raw_head(entry: Dict[str, Any]) -> str:
     """argv[0] 原样基名（保留 .cmd/.exe 后缀，用来区分「同一条命令的不同层」）。"""
     argv = entry.get("argv") or []
     if not argv:
         return ""
-    return Path(str(argv[0])).name.lower()
+    return _basename(str(argv[0]))
 
 
 def _head_of(argv: Sequence[str]) -> str:
     if not argv:
         return ""
-    head = Path(str(argv[0])).name.lower()
+    head = _basename(str(argv[0]))
     for suffix in _EXE_SUFFIXES:
         if head.endswith(suffix):
             return head[: -len(suffix)]
@@ -167,7 +181,7 @@ def collapse_duplicate_commands(
             # argv 的代表取「最干净」的那个写法：agent 自己写的 `git` 优于 shim 的
             # `...\shim\git.CMD`。否则 deny_commands 的 argv 前缀匹配会失效，
             # 报告里也会把整条 shim 路径打给用户看。
-            if not os.path.dirname(str((entry.get("argv") or [""])[0])):
+            if not _has_directory(str((entry.get("argv") or [""])[0])):
                 previous["argv"] = list(entry.get("argv") or [])
             previous["real"] = previous.get("real") or entry.get("real")
             for key in ("exit", "exit_code", "rc", "status"):
