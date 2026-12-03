@@ -28,8 +28,8 @@ classifiers = [
 dependencies = []
 
 [project.urls]
-Homepage = "https://github.com/Dtou/drygate"
-Issues = "https://github.com/Dtou/drygate/issues"
+Homepage = "https://github.com/datouy/drygate"
+Issues = "https://github.com/datouy/drygate/issues"
 
 [project.scripts]
 drygate = "drygate.cli:main"

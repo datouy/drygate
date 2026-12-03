@@ -222,7 +222,7 @@ $ drygate check --baseline old.json new.json --policy drygate.policy.json
   "run": {
     "id": "20261203T033612Z-526312",
     "argv": ["python", "agent.py"],
-    "cwd": "E:/project/Dtou/drygate/examples/demo-agent",
+    "cwd": "/repo/examples/demo-agent",
     "workdir": "C:/Users/.../drygate-ws-lwelfkoq",
     "workdir_mode": "copy",
     "policy": "drygate.policy.json",
