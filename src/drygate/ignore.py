@@ -25,6 +25,10 @@ BUILTIN_IGNORES: tuple[str, ...] = (
     ".hg/",
     ".svn/",
     ".drygate/",
+    # 编排层（agentstack）的 run 目录：里面有台账、日志和复制出来的工作区，
+    # 快照它既没意义，又会让「agent 改了什么」被自己写出来的文件污染。
+    ".agentstack/",
+    ".replaykit/",
     "node_modules/",
     "*.pyc",
     "__pycache__/",
