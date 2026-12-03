@@ -29,11 +29,18 @@ jobs:
       - name: no runtime dependencies
         shell: bash
         run: |
+          # 不用 tomllib：它在 Python 3.10 上不存在，而 CI 矩阵含 3.10
           python - <<'PY'
-          import tomllib
-          data = tomllib.load(open("pyproject.toml", "rb"))
-          deps = data["project"].get("dependencies", [])
-          assert deps == [], f"unexpected runtime dependencies: {deps}"
+          import re
+          import pathlib
+
+          text = pathlib.Path("pyproject.toml").read_text(encoding="utf-8")
+          match = re.search(r"(?ms)^\[project\]\n(.*?)(?=^\[|\Z)", text)
+          assert match, "pyproject.toml 里没有 [project] 段"
+          block = match.group(1)
+          deps = re.search(r"(?m)^dependencies\s*=\s*\[(.*?)\]", block, re.S)
+          assert deps, "找不到 dependencies 字段"
+          assert deps.group(1).strip() == "", f"unexpected runtime dependencies: {deps.group(1)!r}"
           print("no runtime dependencies")
           PY
 
@@ -107,7 +114,7 @@ jobs:
           drygate check plandiff.json --policy drygate.policy.json --format json  --out out/gate.json  || true
           drygate check plandiff.json --policy drygate.policy.json --format sarif --out out/gate.sarif || true
           drygate check plandiff.json --policy drygate.policy.json --format junit --out out/gate.xml   || true
-          python -c "import json; json.load(open('out/gate.json')); json.load(open('out/gate.sarif')); print('json+sarif ok')"
+          python -c "import json; json.load(open('out/gate.json', encoding='utf-8')); json.load(open('out/gate.sarif', encoding='utf-8')); print('json+sarif ok')"
           python -c "import xml.etree.ElementTree as ET; ET.parse('out/gate.xml'); print('junit ok')"
 
       - name: human report
