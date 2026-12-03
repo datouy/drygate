@@ -494,7 +494,8 @@ def load_plandiff(path: "Path | str") -> Dict[str, Any]:
     """Load and lightly validate a plandiff document."""
     path_obj = Path(path)
     try:
-        raw = path_obj.read_text(encoding="utf-8")
+        # utf-8-sig：Windows 上 PowerShell 重定向 / 记事本会写 BOM
+        raw = path_obj.read_text(encoding="utf-8-sig")
     except OSError as exc:
         raise PlandiffError(f"cannot read plandiff {path_obj}: {exc}") from exc
     try:

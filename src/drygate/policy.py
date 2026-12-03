@@ -306,12 +306,18 @@ class Policy:
 
     @classmethod
     def load(cls, path: "Path | str") -> "Policy":
-        """Load a policy file from disk."""
+        """Load a policy file from disk.
+
+        用 ``utf-8-sig`` 读：Windows 上 PowerShell 的 ``>`` 与记事本都会写 BOM，
+        按严格 UTF-8 读会报 "Unexpected UTF-8 BOM"，而用户改个策略根本不会想到这一层。
+        """
         source = Path(path)
         try:
-            text = source.read_text(encoding="utf-8")
+            text = source.read_text(encoding="utf-8-sig")
         except OSError as exc:
             raise PolicyError(f"cannot read policy {source}: {exc}") from exc
+        except UnicodeDecodeError as exc:
+            raise PolicyError(f"{source} 不是 UTF-8 编码: {exc}") from exc
         try:
             data = json.loads(text)
         except json.JSONDecodeError as exc:

@@ -108,6 +108,14 @@ class PolicyParsingTests(unittest.TestCase):
             with self.assertRaises(PolicyError):
                 Policy.load(path)
 
+    def test_policy_with_utf8_bom_is_accepted(self) -> None:
+        """Windows 上 PowerShell 的 `>` 和记事本都会写 BOM，不能因此拒绝加载。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "p.json"
+            path.write_text("\ufeff" + json.dumps(TEMPLATE_POLICY), encoding="utf-8")
+            policy = Policy.load(path)
+            self.assertEqual(policy.version, TEMPLATE_POLICY["version"])
+
 
 class HostMatchingTests(unittest.TestCase):
     def test_exact_and_wildcard(self) -> None:
